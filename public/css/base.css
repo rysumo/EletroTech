@@ -188,6 +188,7 @@ strong { font-weight: 700; }
   opacity: 1;
   transform: translateY(0) scale(1);
   filter: blur(0);
+  will-change: auto;
 }
 
 .reveal-left {
@@ -204,6 +205,7 @@ strong { font-weight: 700; }
   opacity: 1;
   transform: translateX(0) scale(1);
   filter: blur(0);
+  will-change: auto;
 }
 
 .reveal-right {
@@ -220,6 +222,7 @@ strong { font-weight: 700; }
   opacity: 1;
   transform: translateX(0) scale(1);
   filter: blur(0);
+  will-change: auto;
 }
 
 .reveal-scale {
@@ -236,6 +239,7 @@ strong { font-weight: 700; }
   opacity: 1;
   transform: scale(1) translateY(0);
   filter: blur(0);
+  will-change: auto;
 }
 
 /* Reduced motion accessibility */
@@ -248,5 +252,6 @@ strong { font-weight: 700; }
     transform: none !important;
     filter: none !important;
     transition: none !important;
+    will-change: auto !important;
   }
 }

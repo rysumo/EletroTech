@@ -158,10 +158,10 @@ const Animations = (() => {
     requestAnimationFrame(step);
   }
 
-  // Interactive 3D tilt with LERP spring interpolation (inspired by Quadrangular & modern agency standards)
+  // Interactive 3D tilt with LERP spring interpolation
   function initTiltParallax() {
     if (prefersReducedMotion()) return;
-    if (!window.matchMedia('(pointer: fine)').matches && window.innerWidth < 992) return;
+    if (!window.matchMedia('(pointer: fine)').matches || window.innerWidth < 992) return;
 
     const items = [
       {
@@ -188,7 +188,6 @@ const Animations = (() => {
 
       container.addEventListener('pointermove', (e) => {
         const rect = container.getBoundingClientRect();
-        // Normalized -0.5 to 0.5
         const normX = (e.clientX - rect.left) / rect.width - 0.5;
         const normY = (e.clientY - rect.top) / rect.height - 0.5;
         targetX = Math.max(-0.5, Math.min(0.5, normX));
@@ -204,13 +203,10 @@ const Animations = (() => {
       });
 
       function update(time) {
-        // LERP interpolation
         currentX += (targetX - currentX) * 0.08;
         currentY += (targetY - currentY) * 0.08;
 
-        // Subtle ambient float combined with pointer tilt
         const ambientY = Math.sin(time * 0.002) * 5;
-
         const posX = (currentX * maxTranslate).toFixed(2);
         const posY = (currentY * maxTranslate + ambientY).toFixed(2);
         const rotY = (currentX * maxDeg).toFixed(2);
@@ -225,21 +221,40 @@ const Animations = (() => {
     });
   }
 
-  // Dynamic card spotlight tracking pointer coordinates (--mouse-x, --mouse-y)
+  // Dynamic card spotlight tracking pointer coordinates with RAF throttling
   function initCardSpotlight() {
     if (prefersReducedMotion()) return;
+    if (!window.matchMedia('(pointer: fine)').matches) return;
 
-    // Use event delegation on document so static and dynamically rendered cards both receive spotlight
+    let activeCard = null;
+    let clientX = 0;
+    let clientY = 0;
+    let rafScheduled = false;
+
     document.addEventListener('pointermove', (e) => {
       const card = e.target.closest('.card, .service-card, .stat-card');
-      if (!card) return;
+      if (!card) {
+        activeCard = null;
+        return;
+      }
 
-      const rect = card.getBoundingClientRect();
-      const x = Math.round(e.clientX - rect.left);
-      const y = Math.round(e.clientY - rect.top);
+      activeCard = card;
+      clientX = e.clientX;
+      clientY = e.clientY;
 
-      card.style.setProperty('--mouse-x', `${x}px`);
-      card.style.setProperty('--mouse-y', `${y}px`);
+      if (!rafScheduled) {
+        rafScheduled = true;
+        requestAnimationFrame(() => {
+          if (activeCard) {
+            const rect = activeCard.getBoundingClientRect();
+            const x = Math.round(clientX - rect.left);
+            const y = Math.round(clientY - rect.top);
+            activeCard.style.setProperty('--mouse-x', `${x}px`);
+            activeCard.style.setProperty('--mouse-y', `${y}px`);
+          }
+          rafScheduled = false;
+        });
+      }
     }, { passive: true });
   }
 
