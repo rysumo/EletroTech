@@ -32,7 +32,14 @@
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-danger: #ef4444;
+  --color-danger-dark: #dc2626;
   --color-info: #3b82f6;
+
+  /* Deep Tech Dark Surfaces */
+  --color-surface-navy-deep: #070e22;
+  --color-surface-navy-card: #0d1a38;
+  --color-surface-obsidian: #040814;
+  --color-surface-obsidian-alt: #060c1c;
 
   /* Glass effect */
   --glass-bg: rgba(7, 26, 56, 0.75);

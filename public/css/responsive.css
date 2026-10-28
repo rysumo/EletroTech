@@ -62,6 +62,20 @@
   .lang-selector {
     margin-left: 0;
     margin-top: var(--space-lg);
+    gap: var(--space-sm);
+  }
+
+  .lang-selector .lang-btn {
+    min-height: 44px;
+    min-width: 52px;
+    padding: 10px 18px;
+    font-size: var(--text-sm);
+  }
+
+  .btn-sm {
+    min-height: 44px;
+    padding: 10px 20px;
+    font-size: var(--text-sm);
   }
 
   /* Hero */
@@ -285,9 +299,29 @@
    ============================ */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
+    animation-duration: 0.001s !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    /* Do not suppress interactive transitions to avoid breaking transitionend and tactile feedback */
+    scroll-behavior: auto !important;
+  }
+
+  /* Target specific non-essential movement while keeping visual feedback */
+  .hero-glow-aura,
+  .hero-image::after,
+  .featured-image::after,
+  .featured-product::before,
+  .bubble {
+    animation: none !important;
+    display: none !important;
+  }
+
+  .reveal,
+  .reveal-left,
+  .reveal-right,
+  .reveal-scale {
+    transform: none !important;
+    filter: none !important;
+    transition: opacity 0.15s ease !important;
   }
 
   html {
