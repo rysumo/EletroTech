@@ -37,11 +37,11 @@ const FAQ = (() => {
 
       return `
         <div class="accordion-item faq-item reveal" data-index="${index}">
-          <button class="accordion-trigger" aria-expanded="false" id="faq-trigger-${index}">
+          <button class="accordion-trigger" aria-expanded="false" aria-controls="faq-content-${index}" id="faq-trigger-${index}" type="button">
             <span>${question}</span>
             <span class="accordion-icon"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></span>
           </button>
-          <div class="accordion-content" id="faq-content-${index}">
+          <div class="accordion-content" id="faq-content-${index}" role="region" aria-labelledby="faq-trigger-${index}">
             <div class="accordion-content-inner">
               ${answer}
             </div>

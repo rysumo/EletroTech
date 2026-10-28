@@ -7,6 +7,7 @@ const Products = (() => {
   let allProducts = [];
   let categories = [];
   let currentFilter = 'all';
+  let previousActiveElement = null;
 
   const DEFAULT_CATEGORIES = [
     { id: 1, name_pt: 'Sondas e Monitoramento', name_en: 'Probes & Monitoring', name_es: 'Sondas y Monitoreo', slug: 'sondas', icon: '📡', sort_order: 1 },
@@ -213,16 +214,28 @@ const Products = (() => {
     const whatsappLink = `https://wa.me/${fullNumber}?text=${encodeURIComponent(whatsappMsg)}`;
     document.getElementById('modal-whatsapp').href = whatsappLink;
 
+    previousActiveElement = document.activeElement;
+
     // Show modal
     const overlay = document.getElementById('product-modal');
     overlay.classList.add('active');
     document.body.classList.add('no-scroll');
+
+    const closeBtn = document.getElementById('modal-close');
+    if (closeBtn) {
+      setTimeout(() => closeBtn.focus(), 60);
+    }
   }
 
   function closeModal() {
     const overlay = document.getElementById('product-modal');
     overlay.classList.remove('active');
     document.body.classList.remove('no-scroll');
+
+    if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
+      previousActiveElement.focus();
+      previousActiveElement = null;
+    }
   }
 
   // Initialize modal close handlers
@@ -240,7 +253,28 @@ const Products = (() => {
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeModal();
+      const activeModal = document.getElementById('product-modal');
+      if (!activeModal || !activeModal.classList.contains('active')) return;
+
+      if (e.key === 'Escape') {
+        closeModal();
+        return;
+      }
+
+      if (e.key === 'Tab') {
+        const focusable = activeModal.querySelectorAll('button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        if (!focusable || focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     });
   }
 
