@@ -7,6 +7,15 @@ const AdminApp = (() => {
   let token = localStorage.getItem('eletrotech-admin-token');
   let categories = [];
 
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   const SVG_EDIT = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-right: 4px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>Editar`;
   const SVG_DELETE = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`;
 
@@ -63,7 +72,7 @@ const AdminApp = (() => {
     loadCategoriesSelect();
 
     const initialSection = window.location.hash ? window.location.hash.substring(1) : 'products';
-    if (['products', 'categories', 'faq', 'services', 'stats', 'settings'].includes(initialSection)) {
+    if (['products', 'categories', 'faq', 'services', 'videos', 'settings'].includes(initialSection)) {
       switchSection(initialSection);
     }
   }
@@ -447,82 +456,189 @@ const AdminApp = (() => {
   }
 
   // ============================
-  // EFFICIENCY STATS
+  // DEMO VIDEOS
   // ============================
-  async function loadStats() {
+  let videosTableData = [];
+
+  function parseVideoPreview(rawUrl) {
+    const raw = String(rawUrl || '').trim();
+    if (!raw) return { kind: 'empty', embedUrl: '', mimeType: '' };
+    if (raw.startsWith('/')) {
+      if (raw.startsWith('//') || raw.includes('..') || raw.includes('\\')) return { kind: 'invalid' };
+      if (!raw.startsWith('/assets/') && !raw.startsWith('/uploads/')) return { kind: 'invalid' };
+      const clean = raw.split('?')[0].split('#')[0].toLowerCase();
+      if (clean.endsWith('.mp4')) return { kind: 'direct', embedUrl: raw, mimeType: 'video/mp4' };
+      if (clean.endsWith('.webm')) return { kind: 'direct', embedUrl: raw, mimeType: 'video/webm' };
+      if (clean.endsWith('.ogg')) return { kind: 'direct', embedUrl: raw, mimeType: 'video/ogg' };
+      return { kind: 'invalid' };
+    }
     try {
-      const res = await fetch(`${API}/stats/all`, { headers: authHeaders() });
-      const stats = await res.json();
-      const tbody = document.getElementById('stats-tbody');
-      if (!tbody) return;
-      tbody.innerHTML = stats.map(s => `
+      const u = new URL(raw);
+      const proto = u.protocol.toLowerCase();
+      const host = u.hostname.toLowerCase();
+      if (proto !== 'https:' && !(proto === 'http:' && (host === 'localhost' || host === '127.0.0.1'))) {
+        return { kind: 'invalid' };
+      }
+      if (['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'youtube-nocookie.com', 'www.youtube-nocookie.com'].includes(host)) {
+        const segs = u.pathname.split('/').filter(Boolean);
+        let id = host === 'youtu.be' ? (segs[0] || '') : (u.searchParams.get('v') || '');
+        if (!id && segs.length >= 2 && ['embed', 'shorts', 'live', 'v'].includes(segs[0])) id = segs[1];
+        if (/^[A-Za-z0-9_-]{11}$/.test(id)) {
+          return { kind: 'youtube', embedUrl: `https://www.youtube-nocookie.com/embed/${id}`, mimeType: '' };
+        }
+        return { kind: 'invalid' };
+      }
+      if (['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'].includes(host)) {
+        const segs = u.pathname.split('/').filter(Boolean);
+        const id = segs.length === 1 ? segs[0] : (segs.length >= 2 && segs[0] === 'video' ? segs[1] : '');
+        if (/^\d{4,15}$/.test(id)) {
+          return { kind: 'vimeo', embedUrl: `https://player.vimeo.com/video/${id}`, mimeType: '' };
+        }
+        return { kind: 'invalid' };
+      }
+      const lowerPath = u.pathname.toLowerCase();
+      if (lowerPath.endsWith('.mp4')) return { kind: 'direct', embedUrl: u.toString(), mimeType: 'video/mp4' };
+      if (lowerPath.endsWith('.webm')) return { kind: 'direct', embedUrl: u.toString(), mimeType: 'video/webm' };
+      if (lowerPath.endsWith('.ogg')) return { kind: 'direct', embedUrl: u.toString(), mimeType: 'video/ogg' };
+      return { kind: 'invalid' };
+    } catch {
+      return { kind: 'invalid' };
+    }
+  }
+
+  function renderVideoSourceBadge(video) {
+    const labels = {
+      youtube: 'YouTube',
+      vimeo: 'Vimeo',
+      direct: 'MP4/Direto',
+      empty: 'Em breve',
+    };
+    const type = video.media_type || 'empty';
+    const cls = type === 'empty' ? 'badge-video-soon' : 'badge-video-ready';
+    return `<span class="video-source-badge ${cls}">${labels[type] || 'Em breve'}</span>`;
+  }
+
+  function updateVideoUrlPreview(rawUrl) {
+    const container = document.getElementById('video-preview-container');
+    const box = document.getElementById('video-url-preview');
+    if (!container || !box) return;
+
+    const info = parseVideoPreview(rawUrl);
+    if (info.kind === 'youtube' || info.kind === 'vimeo') {
+      container.style.display = 'block';
+      box.innerHTML = `<iframe src="${escapeHtml(info.embedUrl)}" title="Prévia do vídeo" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+    } else if (info.kind === 'direct') {
+      container.style.display = 'block';
+      box.innerHTML = `<video controls playsinline preload="metadata"><source src="${escapeHtml(info.embedUrl)}" type="${escapeHtml(info.mimeType)}"></video>`;
+    } else {
+      container.style.display = 'none';
+      box.innerHTML = '';
+    }
+  }
+
+  async function loadVideos() {
+    try {
+      const res = await fetch(`${API}/videos/all`, { headers: authHeaders() });
+      const videos = await res.json();
+      const tbody = document.getElementById('videos-tbody');
+      if (!tbody || !Array.isArray(videos)) return;
+      videosTableData = videos;
+      tbody.innerHTML = videos.map(v => `
         <tr>
-          <td>${s.id}</td>
-          <td>${s.icon || '-'}</td>
-          <td>${s.label_pt}</td>
-          <td>${s.value}${s.suffix || ''}</td>
-          <td>${s.sort_order}</td>
-          <td><span class="badge-active ${s.is_active ? 'badge-yes' : 'badge-no'}">${s.is_active ? 'Sim' : 'Não'}</span></td>
+          <td>${Number(v.id)}</td>
+          <td>${escapeHtml(v.title_pt)}</td>
+          <td>${renderVideoSourceBadge(v)}</td>
+          <td>${Number(v.sort_order) || 0}</td>
+          <td><span class="badge-active ${v.is_active ? 'badge-yes' : 'badge-no'}">${v.is_active ? 'Sim' : 'Não'}</span></td>
           <td class="actions">
-            <button class="btn-action btn-edit" onclick="AdminApp.editStat(${s.id}, '${encodeURIComponent(JSON.stringify(s))}')">${SVG_EDIT}</button>
-            <button class="btn-action btn-delete" onclick="AdminApp.deleteStat(${s.id})" title="Excluir">${SVG_DELETE}</button>
+            <button class="btn-action btn-edit" onclick="AdminApp.editVideo(${Number(v.id)})">${SVG_EDIT}</button>
+            <button class="btn-action btn-delete" onclick="AdminApp.deleteVideo(${Number(v.id)})" title="Excluir">${SVG_DELETE}</button>
           </td>
         </tr>
       `).join('');
     } catch (err) { console.error(err); }
   }
 
-  function openStatForm(stat = null) {
-    const modal = document.getElementById('stat-form-modal');
-    document.getElementById('stat-form-title').textContent = stat ? 'Editar Estatística' : 'Nova Estatística';
-    document.getElementById('stat-form').reset();
-    document.getElementById('stat-id').value = stat ? stat.id : '';
+  function openVideoForm(video = null) {
+    const modal = document.getElementById('video-form-modal');
+    document.getElementById('video-form-title').textContent = video ? 'Editar Vídeo' : 'Novo Vídeo';
+    document.getElementById('video-form').reset();
+    document.getElementById('video-id').value = video ? video.id : '';
+    const errEl = document.getElementById('video-form-error');
+    if (errEl) errEl.textContent = '';
 
-    if (stat) {
-      document.getElementById('stat-icon').value = stat.icon || '';
-      document.getElementById('stat-label-pt').value = stat.label_pt || '';
-      document.getElementById('stat-label-en').value = stat.label_en || '';
-      document.getElementById('stat-label-es').value = stat.label_es || '';
-      document.getElementById('stat-value').value = stat.value || '';
-      document.getElementById('stat-suffix').value = stat.suffix || '%';
-      document.getElementById('stat-sort').value = stat.sort_order || 0;
-      document.getElementById('stat-active').checked = stat.is_active !== 0;
+    if (video) {
+      document.getElementById('video-url').value = video.video_url || '';
+      document.getElementById('video-title-pt').value = video.title_pt || '';
+      document.getElementById('video-title-en').value = video.title_en || '';
+      document.getElementById('video-title-es').value = video.title_es || '';
+      document.getElementById('video-desc-pt').value = video.description_pt || '';
+      document.getElementById('video-desc-en').value = video.description_en || '';
+      document.getElementById('video-desc-es').value = video.description_es || '';
+      document.getElementById('video-placeholder-pt').value = video.placeholder_title_pt || '';
+      document.getElementById('video-placeholder-en').value = video.placeholder_title_en || '';
+      document.getElementById('video-placeholder-es').value = video.placeholder_title_es || '';
+      document.getElementById('video-sort').value = video.sort_order || 0;
+      document.getElementById('video-active').checked = video.is_active !== 0 && video.is_active !== false;
     }
+
+    updateVideoUrlPreview(document.getElementById('video-url').value);
     modal.classList.add('active');
   }
 
-  function editStat(id, encodedData) {
-    const stat = JSON.parse(decodeURIComponent(encodedData));
-    openStatForm(stat);
+  function editVideo(id) {
+    const video = videosTableData.find(v => Number(v.id) === Number(id));
+    if (video) {
+      openVideoForm(video);
+    }
   }
 
-  async function saveStat(e) {
+  async function saveVideo(e) {
     e.preventDefault();
-    const id = document.getElementById('stat-id').value;
+    const id = document.getElementById('video-id').value;
+    const errEl = document.getElementById('video-form-error');
+    if (errEl) errEl.textContent = '';
+
     const body = {
-      icon: document.getElementById('stat-icon').value,
-      label_pt: document.getElementById('stat-label-pt').value,
-      label_en: document.getElementById('stat-label-en').value,
-      label_es: document.getElementById('stat-label-es').value,
-      value: document.getElementById('stat-value').value,
-      suffix: document.getElementById('stat-suffix').value,
-      sort_order: document.getElementById('stat-sort').value,
-      is_active: document.getElementById('stat-active').checked ? '1' : '0',
+      video_url: document.getElementById('video-url').value.trim(),
+      title_pt: document.getElementById('video-title-pt').value,
+      title_en: document.getElementById('video-title-en').value,
+      title_es: document.getElementById('video-title-es').value,
+      description_pt: document.getElementById('video-desc-pt').value,
+      description_en: document.getElementById('video-desc-en').value,
+      description_es: document.getElementById('video-desc-es').value,
+      placeholder_title_pt: document.getElementById('video-placeholder-pt').value,
+      placeholder_title_en: document.getElementById('video-placeholder-en').value,
+      placeholder_title_es: document.getElementById('video-placeholder-es').value,
+      sort_order: document.getElementById('video-sort').value,
+      is_active: document.getElementById('video-active').checked ? '1' : '0',
     };
 
     try {
-      const url = id ? `${API}/stats/${id}` : `${API}/stats`;
+      const url = id ? `${API}/videos/${id}` : `${API}/videos`;
       const method = id ? 'PUT' : 'POST';
-      await fetch(url, { method, headers: authHeaders(), body: JSON.stringify(body) });
-      closeModal('stat-form-modal');
-      loadStats();
-    } catch (err) { alert('Erro ao salvar estatística'); }
+      const res = await fetch(url, { method, headers: authHeaders(), body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erro ao salvar vídeo');
+      closeModal('video-form-modal');
+      loadVideos();
+    } catch (err) {
+      if (errEl) {
+        errEl.textContent = err.message;
+      } else {
+        alert(err.message);
+      }
+    }
   }
 
-  async function deleteStat(id) {
-    if (!confirm('Tem certeza?')) return;
-    await fetch(`${API}/stats/${id}`, { method: 'DELETE', headers: authHeaders() });
-    loadStats();
+  async function deleteVideo(id) {
+    if (!confirm('Tem certeza que deseja excluir este vídeo?')) return;
+    try {
+      const res = await fetch(`${API}/videos/${id}`, { method: 'DELETE', headers: authHeaders() });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erro ao remover vídeo');
+      loadVideos();
+    } catch (err) { alert(err.message); }
   }
 
   // ============================
@@ -605,7 +721,7 @@ const AdminApp = (() => {
       categories: 'Categorias',
       faq: 'FAQ',
       services: 'Serviços',
-      stats: 'Estatísticas',
+      videos: 'Vídeos',
       settings: 'Configurações'
     }[section] || section;
 
@@ -624,7 +740,7 @@ const AdminApp = (() => {
     if (section === 'categories') loadCategoriesTable();
     else if (section === 'faq') loadFaq();
     else if (section === 'services') loadServices();
-    else if (section === 'stats') loadStats();
+    else if (section === 'videos') loadVideos();
     else if (section === 'settings') loadSiteSettings();
     else if (section === 'products') loadProducts();
   }
@@ -708,11 +824,12 @@ const AdminApp = (() => {
     document.getElementById('service-form-close')?.addEventListener('click', () => closeModal('service-form-modal'));
     document.getElementById('service-form-cancel')?.addEventListener('click', () => closeModal('service-form-modal'));
 
-    // Stat form
-    document.getElementById('btn-add-stat')?.addEventListener('click', () => openStatForm());
-    document.getElementById('stat-form')?.addEventListener('submit', saveStat);
-    document.getElementById('stat-form-close')?.addEventListener('click', () => closeModal('stat-form-modal'));
-    document.getElementById('stat-form-cancel')?.addEventListener('click', () => closeModal('stat-form-modal'));
+    // Video form
+    document.getElementById('btn-add-video')?.addEventListener('click', () => openVideoForm());
+    document.getElementById('video-form')?.addEventListener('submit', saveVideo);
+    document.getElementById('video-form-close')?.addEventListener('click', () => closeModal('video-form-modal'));
+    document.getElementById('video-form-cancel')?.addEventListener('click', () => closeModal('video-form-modal'));
+    document.getElementById('video-url')?.addEventListener('input', (e) => updateVideoUrlPreview(e.target.value));
 
     // Settings
     document.getElementById('site-settings-form')?.addEventListener('submit', saveSiteSettings);
@@ -747,6 +864,6 @@ const AdminApp = (() => {
     editCategory, deleteCategory,
     editFaq, deleteFaq,
     editService, deleteService,
-    editStat, deleteStat,
+    editVideo, deleteVideo,
   };
 })();

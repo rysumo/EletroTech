@@ -66,9 +66,9 @@
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
           <span>Serviços</span>
         </a>
-        <a href="#" class="sidebar-link" data-section="stats">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          <span>Estatísticas</span>
+        <a href="#" class="sidebar-link" data-section="videos">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+          <span>Vídeos</span>
         </a>
         <a href="#" class="sidebar-link" data-section="settings">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -198,28 +198,27 @@
         </div>
       </section>
 
-      <!-- Stats Section -->
-      <section class="admin-section" id="section-stats" style="display: none;">
+      <!-- Demo Videos Section -->
+      <section class="admin-section" id="section-videos" style="display: none;">
         <div class="admin-toolbar">
-          <h4>Gerenciar Estatísticas</h4>
-          <button class="btn-admin-primary" id="btn-add-stat">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nova Estatística
+          <h4>Gerenciar Vídeos (Veja em Ação)</h4>
+          <button class="btn-admin-primary" id="btn-add-video">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Novo Vídeo
           </button>
         </div>
         <div class="admin-table-container">
-          <table class="admin-table" id="stats-table">
+          <table class="admin-table" id="videos-table">
             <thead>
               <tr>
                 <th>ID</th>
-                <th>Ícone</th>
-                <th>Rótulo (PT)</th>
-                <th>Valor</th>
+                <th>Título (PT)</th>
+                <th>Fonte / Vídeo</th>
                 <th>Ordem</th>
-                <th>Ativa</th>
+                <th>Ativo</th>
                 <th>Ações</th>
               </tr>
             </thead>
-            <tbody id="stats-tbody"></tbody>
+            <tbody id="videos-tbody"></tbody>
           </table>
         </div>
       </section>
@@ -416,52 +415,74 @@
     </div>
   </div>
 
-  <!-- Stat Form Modal -->
-  <div class="admin-modal-overlay" id="stat-form-modal">
+  <!-- Video Form Modal -->
+  <div class="admin-modal-overlay" id="video-form-modal">
     <div class="admin-modal">
       <div class="admin-modal-header">
-        <h3 id="stat-form-title">Nova Estatística</h3>
-        <button class="admin-modal-close" id="stat-form-close">&times;</button>
+        <h3 id="video-form-title">Novo Vídeo</h3>
+        <button class="admin-modal-close" id="video-form-close" type="button" aria-label="Fechar modal">&times;</button>
       </div>
-      <form id="stat-form">
-        <input type="hidden" id="stat-id">
+      <form id="video-form">
+        <input type="hidden" id="video-id">
         <div class="form-grid">
-          <div class="form-group">
-            <label for="stat-icon">Identificador / Ícone</label>
-            <input type="text" id="stat-icon" placeholder="ex: energia, peixe, cliente" maxlength="30">
+          <div class="form-group full-width">
+            <label for="video-url">Link do Vídeo (YouTube, Vimeo ou MP4 direto — vazio exibe 'Vídeo em breve')</label>
+            <input type="text" id="video-url" placeholder="https://www.youtube.com/watch?v=... ou https://vimeo.com/...">
+          </div>
+          <div class="form-group full-width" id="video-preview-container" style="display: none;">
+            <div class="video-preview-box" id="video-url-preview"></div>
           </div>
           <div class="form-group">
-            <label for="stat-sort">Ordem</label>
-            <input type="number" id="stat-sort" value="0">
+            <label for="video-sort">Ordem</label>
+            <input type="number" id="video-sort" value="0">
+          </div>
+          <div class="form-group">
+            <label for="video-active">
+              <input type="checkbox" id="video-active" checked> Ativo
+            </label>
           </div>
           <div class="form-group full-width">
-            <label for="stat-label-pt">Rótulo (PT)</label>
-            <input type="text" id="stat-label-pt" required>
+            <label for="video-title-pt">Título (PT)</label>
+            <input type="text" id="video-title-pt" required maxlength="160">
           </div>
           <div class="form-group">
-            <label for="stat-label-en">Rótulo (EN)</label>
-            <input type="text" id="stat-label-en">
+            <label for="video-title-en">Título (EN)</label>
+            <input type="text" id="video-title-en" maxlength="160">
           </div>
           <div class="form-group">
-            <label for="stat-label-es">Rótulo (ES)</label>
-            <input type="text" id="stat-label-es">
+            <label for="video-title-es">Título (ES)</label>
+            <input type="text" id="video-title-es" maxlength="160">
+          </div>
+          <div class="form-group full-width">
+            <label for="video-desc-pt">Descrição (PT)</label>
+            <textarea id="video-desc-pt" rows="3"></textarea>
           </div>
           <div class="form-group">
-            <label for="stat-value">Valor (número)</label>
-            <input type="text" id="stat-value" placeholder="40" required>
+            <label for="video-desc-en">Descrição (EN)</label>
+            <textarea id="video-desc-en" rows="3"></textarea>
           </div>
           <div class="form-group">
-            <label for="stat-suffix">Sufixo</label>
-            <input type="text" id="stat-suffix" placeholder="%" maxlength="4">
+            <label for="video-desc-es">Descrição (ES)</label>
+            <textarea id="video-desc-es" rows="3"></textarea>
+          </div>
+          <div class="form-group full-width">
+            <label for="video-placeholder-pt">Título no Placeholder (PT)</label>
+            <input type="text" id="video-placeholder-pt" placeholder="Ex: Demonstração OXILIFE FISH">
           </div>
           <div class="form-group">
-            <label for="stat-active">
-              <input type="checkbox" id="stat-active" checked> Ativa
-            </label>
+            <label for="video-placeholder-en">Título no Placeholder (EN)</label>
+            <input type="text" id="video-placeholder-en">
+          </div>
+          <div class="form-group">
+            <label for="video-placeholder-es">Título no Placeholder (ES)</label>
+            <input type="text" id="video-placeholder-es">
+          </div>
+          <div class="form-group full-width">
+            <p class="form-message video-form-error" id="video-form-error"></p>
           </div>
         </div>
         <div class="form-actions">
-          <button type="button" class="btn-admin-secondary" id="stat-form-cancel">Cancelar</button>
+          <button type="button" class="btn-admin-secondary" id="video-form-cancel">Cancelar</button>
           <button type="submit" class="btn-admin-primary">Salvar</button>
         </div>
       </form>
@@ -576,6 +597,6 @@
     </div>
   </div>
 
-  <script src="/js/admin.js"></script>
+  <script src="/js/admin.js?v=2.0"></script>
 </body>
 </html>

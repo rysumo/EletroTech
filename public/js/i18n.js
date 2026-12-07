@@ -55,10 +55,10 @@ const I18n = (() => {
   function init() {
     // Language selector buttons
     document.querySelectorAll('.lang-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const lang = btn.dataset.lang;
         if (lang !== currentLang) {
-          loadLanguage(lang);
+          await loadLanguage(lang);
           // Re-fetch dynamic content in new language
           if (window.Products) window.Products.refresh();
           if (window.FAQ) window.FAQ.refresh();

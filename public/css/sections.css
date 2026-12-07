@@ -491,6 +491,11 @@
   margin-bottom: var(--space-3xl);
 }
 
+.demo-grid.demo-grid-single {
+  grid-template-columns: minmax(0, 680px);
+  justify-content: center;
+}
+
 .demo-card {
   background: rgba(255, 255, 255, 0.04);
   backdrop-filter: blur(14px);
@@ -526,6 +531,15 @@
   left: 0;
   width: 100%;
   height: 100%;
+}
+
+.demo-video-wrapper iframe {
+  border: 0;
+}
+
+.demo-video-wrapper video {
+  object-fit: cover;
+  background: #000;
 }
 
 .demo-placeholder {
