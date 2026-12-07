@@ -8,6 +8,33 @@
    ============================ */
 @media (max-width: 768px) {
   /* Navbar */
+  .navbar-logo img,
+  .navbar-logo-img {
+    height: 36px;
+    max-width: 155px;
+  }
+
+  .navbar.scrolled .navbar-logo img,
+  .navbar.scrolled .navbar-logo-img {
+    height: 32px;
+  }
+
+  .header-container {
+    flex-wrap: wrap;
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+    gap: var(--space-sm);
+  }
+
+  .logo-img {
+    height: 36px;
+    max-width: 155px;
+  }
+
+  .nav-list {
+    gap: var(--space-md);
+  }
+
   .menu-toggle {
     display: flex;
   }

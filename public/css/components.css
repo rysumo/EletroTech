@@ -52,13 +52,97 @@
   z-index: 10;
 }
 
-.navbar-logo img {
-  height: 40px;
+.navbar-logo img,
+.navbar-logo-img {
+  height: 44px;
   width: auto;
+  max-width: 185px;
+  object-fit: contain;
+  display: block;
+  transition: height 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.navbar.scrolled .navbar-logo img,
+.navbar.scrolled .navbar-logo-img {
+  height: 36px;
 }
 
 .navbar-logo .logo-text-accent {
   color: var(--color-accent-gold);
+}
+
+/* ============================
+   INSTITUTIONAL PAGE HEADER
+   ============================ */
+body:has(> .site-header) {
+  background-color: var(--color-surface-navy-deep);
+  color: var(--color-white);
+}
+
+body:has(> .site-header) main p,
+body:has(> .site-header) main li {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  min-height: var(--navbar-height);
+  z-index: var(--z-sticky);
+  background: rgba(7, 26, 56, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
+}
+
+.header-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-lg);
+  min-height: var(--navbar-height);
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 var(--container-padding);
+}
+
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.logo-img {
+  height: 42px;
+  width: auto;
+  max-width: 175px;
+  object-fit: contain;
+  display: block;
+}
+
+.nav-list {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+}
+
+.nav-link {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: var(--space-xs) 0;
+  position: relative;
+  transition: color var(--transition-fast);
+}
+
+.nav-link:hover,
+.nav-link.active {
+  color: var(--color-accent-gold-light);
 }
 
 .navbar-nav {

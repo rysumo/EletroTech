@@ -711,6 +711,20 @@
   margin-bottom: var(--space-md);
 }
 
+.footer-logo {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.footer-logo-img {
+  height: 54px;
+  width: auto;
+  max-width: 220px;
+  object-fit: contain;
+  display: block;
+}
+
 .footer-brand .logo-text-accent {
   color: var(--color-accent-gold);
 }

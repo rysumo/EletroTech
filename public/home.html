@@ -90,7 +90,7 @@
         "description": "Empresa especializada em automação elétrica para piscicultura, painéis industriais sob medida e sonda inteligente OXILIFE FISH para monitoramento de oxigênio dissolvido em Marechal Cândido Rondon e região.",
         "alternateName": ["Eletrotech", "Eletrotech Marechal", "Eletrotech Marechal Cândido Rondon", "Eletrotech Piscicultura"],
         "url": "https://eletrotech-marechal.vercel.app/",
-        "logo": "https://eletrotech-marechal.vercel.app/favicon.svg",
+        "logo": "https://eletrotech-marechal.vercel.app/assets/images/logo.png",
         "image": "https://eletrotech-marechal.vercel.app/assets/images/oxilife-fish-probe.jpg",
         "telephone": "+5545999241306",
         "priceRange": "$$",
@@ -318,9 +318,9 @@
   <!-- Styles -->
   <link rel="stylesheet" href="/css/variables.css?v=2.5">
   <link rel="stylesheet" href="/css/base.css?v=2.6">
-  <link rel="stylesheet" href="/css/components.css?v=2.5">
-  <link rel="stylesheet" href="/css/sections.css?v=2.5">
-  <link rel="stylesheet" href="/css/responsive.css?v=2.6">
+  <link rel="stylesheet" href="/css/components.css?v=2.7">
+  <link rel="stylesheet" href="/css/sections.css?v=2.7">
+  <link rel="stylesheet" href="/css/responsive.css?v=2.7">
 </head>
 <body>
   <!-- ============================
@@ -328,8 +328,9 @@
        ============================ -->
   <nav class="navbar" id="navbar">
     <div class="navbar-inner">
-      <a href="#hero" class="navbar-logo" id="navbar-logo">
-        <span>ELETRO</span><span class="logo-text-accent">TECH</span>
+      <a href="#hero" class="navbar-logo" id="navbar-logo" aria-label="Eletrotech Marechal — Início">
+        <img src="/assets/images/logo-eletrotech-dark.svg" alt="Eletrotech Marechal — Sistemas Elétricos" class="navbar-logo-img" width="160" height="45">
+        <span class="sr-only">ELETROTECH</span>
       </a>
 
       <div class="navbar-nav" id="navbar-nav">
@@ -622,7 +623,10 @@
     <div class="container">
       <div class="footer-grid">
         <div class="footer-brand reveal">
-          <h3>ELETRO<span class="logo-text-accent">TECH</span></h3>
+          <a href="#hero" class="footer-logo" aria-label="Eletrotech Marechal — Voltar ao topo">
+            <img src="/assets/images/logo-eletrotech-dark.svg" alt="Eletrotech Marechal — Sistemas Elétricos" class="footer-logo-img" width="196" height="56" loading="lazy">
+            <span class="sr-only">ELETROTECH</span>
+          </a>
           <p data-i18n="footer.brand_text">Soluções inteligentes em automação elétrica para piscicultura, indústrias e residências. Tecnologia que transforma sua produção.</p>
           <div class="footer-social">
             <a href="https://wa.me/5545999241306" target="_blank" rel="noopener" aria-label="WhatsApp" id="footer-whatsapp">
