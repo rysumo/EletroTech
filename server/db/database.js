@@ -139,6 +139,26 @@ function initTables() {
   `);
 
   db.run(`
+    CREATE TABLE IF NOT EXISTS demo_videos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title_pt TEXT NOT NULL,
+      title_en TEXT,
+      title_es TEXT,
+      description_pt TEXT,
+      description_en TEXT,
+      description_es TEXT,
+      placeholder_title_pt TEXT,
+      placeholder_title_en TEXT,
+      placeholder_title_es TEXT,
+      video_url TEXT DEFAULT '',
+      sort_order INTEGER DEFAULT 0,
+      is_active INTEGER DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  db.run(`
     CREATE TABLE IF NOT EXISTS settings (
       key TEXT PRIMARY KEY,
       value TEXT,
@@ -189,6 +209,66 @@ function runMigrations() {
   addColumnIfMissing('efficiency_stats', 'is_active', 'INTEGER DEFAULT 1');
   addColumnIfMissing('efficiency_stats', 'created_at', 'DATETIME');
   addColumnIfMissing('efficiency_stats', 'updated_at', 'DATETIME');
+
+  try {
+    const seededCheck = db.exec("SELECT value FROM settings WHERE key = 'demo_videos_seeded'");
+    const countCheck = db.exec("SELECT COUNT(*) FROM demo_videos");
+    const alreadySeeded = seededCheck.length > 0 && seededCheck[0].values.length > 0;
+    const rowCount = countCheck.length > 0 && countCheck[0].values.length > 0 ? countCheck[0].values[0][0] : 0;
+
+    if (!alreadySeeded && rowCount === 0) {
+      db.run(
+        `INSERT INTO demo_videos (
+          title_pt, title_en, title_es,
+          description_pt, description_en, description_es,
+          placeholder_title_pt, placeholder_title_en, placeholder_title_es,
+          video_url, sort_order, is_active
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          'Como funciona a sonda',
+          'How the probe works',
+          'Cómo funciona la sonda',
+          'Veja como a sonda OXILIFE FISH monitora o oxigênio dissolvido e aciona automaticamente os aeradores para garantir a saúde dos peixes.',
+          'See how the OXILIFE FISH probe monitors dissolved oxygen and automatically activates aerators to ensure fish health.',
+          'Vea cómo la sonda OXILIFE FISH monitorea el oxígeno disuelto y activa automáticamente los aireadores para garantizar la salud de los peces.',
+          'Demonstração OXILIFE FISH',
+          'OXILIFE FISH Demo',
+          'Demostración OXILIFE FISH',
+          '',
+          1,
+          1,
+        ]
+      );
+      db.run(
+        `INSERT INTO demo_videos (
+          title_pt, title_en, title_es,
+          description_pt, description_en, description_es,
+          placeholder_title_pt, placeholder_title_en, placeholder_title_es,
+          video_url, sort_order, is_active
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          'Resultados reais',
+          'Real results',
+          'Resultados reales',
+          'Confira o depoimento de um produtor que utiliza nossas soluções e alcançou economia de até 40% na conta de energia elétrica.',
+          "Watch a producer's testimonial who uses our solutions and achieved up to 40% savings on electricity bills.",
+          'Vea el testimonio de un productor que utiliza nuestras soluciones y logró un ahorro de hasta 40% en la cuenta de energía eléctrica.',
+          'Depoimento de Produtor',
+          'Producer Testimonial',
+          'Testimonio de Productor',
+          '',
+          2,
+          1,
+        ]
+      );
+    }
+
+    if (!alreadySeeded) {
+      db.run("INSERT OR IGNORE INTO settings (key, value) VALUES ('demo_videos_seeded', '1')");
+    }
+  } catch (e) {
+    console.warn('Error seeding default demo_videos:', e.message);
+  }
 
   try {
     const defaultSettings = {

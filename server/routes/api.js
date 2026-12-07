@@ -4,6 +4,7 @@ const fs = require('fs');
 const { supabase, isSupabaseConfigured } = require('../db/supabase');
 const { getDb, saveDb } = require('../db/database');
 const { authMiddleware } = require('../middleware/auth');
+const { validateAndParseVideoUrl, enrichVideoRecord } = require('../utils/videoUrl');
 
 const router = express.Router();
 
@@ -849,6 +850,293 @@ router.delete('/stats/:id', authMiddleware, async (req, res) => {
   } catch (err) {
     console.error('Error deleting stat:', err);
     res.status(500).json({ error: 'Erro ao remover estatística' });
+  }
+});
+
+// ============================
+// DEMO VIDEOS
+// ============================
+
+const DEFAULT_VIDEOS = [
+  {
+    id: 1,
+    title_pt: 'Como funciona a sonda',
+    title_en: 'How the probe works',
+    title_es: 'Cómo funciona la sonda',
+    description_pt: 'Veja como a sonda OXILIFE FISH monitora o oxigênio dissolvido e aciona automaticamente os aeradores para garantir a saúde dos peixes.',
+    description_en: 'See how the OXILIFE FISH probe monitors dissolved oxygen and automatically activates aerators to ensure fish health.',
+    description_es: 'Vea cómo la sonda OXILIFE FISH monitorea el oxígeno disuelto y activa automáticamente los aireadores para garantizar la salud de los peces.',
+    placeholder_title_pt: 'Demonstração OXILIFE FISH',
+    placeholder_title_en: 'OXILIFE FISH Demo',
+    placeholder_title_es: 'Demostración OXILIFE FISH',
+    video_url: '',
+    sort_order: 1,
+    is_active: 1,
+  },
+  {
+    id: 2,
+    title_pt: 'Resultados reais',
+    title_en: 'Real results',
+    title_es: 'Resultados reales',
+    description_pt: 'Confira o depoimento de um produtor que utiliza nossas soluções e alcançou economia de até 40% na conta de energia elétrica.',
+    description_en: "Watch a producer's testimonial who uses our solutions and achieved up to 40% savings on electricity bills.",
+    description_es: 'Vea el testimonio de un productor que utiliza nuestras soluciones y logró un ahorro de hasta 40% en la cuenta de energía eléctrica.',
+    placeholder_title_pt: 'Depoimento de Produtor',
+    placeholder_title_en: 'Producer Testimonial',
+    placeholder_title_es: 'Testimonio de Productor',
+    video_url: '',
+    sort_order: 2,
+    is_active: 1,
+  },
+];
+
+// GET /api/videos — public (active only)
+router.get('/videos', async (req, res) => {
+  if (isSupabaseConfigured) {
+    try {
+      const { data, error } = await supabase
+        .from('demo_videos')
+        .select('*')
+        .eq('is_active', true)
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        return res.json(data.map(enrichVideoRecord));
+      }
+    } catch (err) {
+      console.warn('Supabase videos fetch failed, falling back to SQLite:', err.message);
+    }
+  }
+
+  try {
+    const db = await getDb();
+    const result = db.exec('SELECT * FROM demo_videos WHERE is_active = 1 ORDER BY sort_order ASC, id ASC');
+    const rows = resultToObjects(result);
+    return res.json(rows.map(enrichVideoRecord));
+  } catch (err) {
+    console.warn('SQLite videos fallback error:', err.message);
+  }
+
+  res.json(DEFAULT_VIDEOS.map(enrichVideoRecord));
+});
+
+// GET /api/videos/all — admin
+router.get('/videos/all', authMiddleware, async (req, res) => {
+  if (isSupabaseConfigured) {
+    try {
+      const { data, error } = await supabase
+        .from('demo_videos')
+        .select('*')
+        .order('sort_order', { ascending: true })
+        .order('id', { ascending: true });
+
+      if (!error && Array.isArray(data)) {
+        return res.json(data.map(enrichVideoRecord));
+      }
+    } catch (err) {
+      console.warn('Supabase all videos fetch failed, falling back to SQLite:', err.message);
+    }
+  }
+
+  try {
+    const db = await getDb();
+    const result = db.exec('SELECT * FROM demo_videos ORDER BY sort_order ASC, id ASC');
+    const rows = resultToObjects(result);
+    return res.json(rows.map(enrichVideoRecord));
+  } catch (err) {
+    console.warn('SQLite all videos fallback error:', err.message);
+  }
+
+  res.json(DEFAULT_VIDEOS.map(enrichVideoRecord));
+});
+
+// POST /api/videos — admin
+router.post('/videos', authMiddleware, async (req, res) => {
+  const d = req.body || {};
+  const titlePt = String(d.title_pt || '').trim();
+  if (!titlePt || titlePt.length > 160) {
+    return res.status(400).json({ error: 'Título (PT) é obrigatório (máx. 160 caracteres).' });
+  }
+
+  const parsedUrl = validateAndParseVideoUrl(d.video_url);
+  if (!parsedUrl.ok) {
+    return res.status(400).json({ error: parsedUrl.error });
+  }
+
+  const sortOrder = parseInt(d.sort_order, 10) || 0;
+  const isActiveBool = !(d.is_active === false || d.is_active === '0' || d.is_active === 0);
+
+  if (isSupabaseConfigured) {
+    try {
+      const { data, error } = await supabase
+        .from('demo_videos')
+        .insert([{
+          title_pt: titlePt,
+          title_en: String(d.title_en || '').trim(),
+          title_es: String(d.title_es || '').trim(),
+          description_pt: String(d.description_pt || '').trim(),
+          description_en: String(d.description_en || '').trim(),
+          description_es: String(d.description_es || '').trim(),
+          placeholder_title_pt: String(d.placeholder_title_pt || '').trim(),
+          placeholder_title_en: String(d.placeholder_title_en || '').trim(),
+          placeholder_title_es: String(d.placeholder_title_es || '').trim(),
+          video_url: parsedUrl.normalizedUrl,
+          sort_order: sortOrder,
+          is_active: isActiveBool,
+        }])
+        .select();
+
+      if (!error && data && data[0]) {
+        return res.status(201).json({ message: 'Vídeo criado com sucesso', data: enrichVideoRecord(data[0]) });
+      }
+    } catch (err) {
+      console.warn('Supabase create video failed, falling back to SQLite:', err.message);
+    }
+  }
+
+  try {
+    const db = await getDb();
+    db.run(
+      `INSERT INTO demo_videos (
+        title_pt, title_en, title_es,
+        description_pt, description_en, description_es,
+        placeholder_title_pt, placeholder_title_en, placeholder_title_es,
+        video_url, sort_order, is_active
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        titlePt,
+        String(d.title_en || '').trim(),
+        String(d.title_es || '').trim(),
+        String(d.description_pt || '').trim(),
+        String(d.description_en || '').trim(),
+        String(d.description_es || '').trim(),
+        String(d.placeholder_title_pt || '').trim(),
+        String(d.placeholder_title_en || '').trim(),
+        String(d.placeholder_title_es || '').trim(),
+        parsedUrl.normalizedUrl,
+        sortOrder,
+        isActiveBool ? 1 : 0,
+      ]
+    );
+    const insertedRes = db.exec('SELECT * FROM demo_videos WHERE id = last_insert_rowid()');
+    const insertedRows = resultToObjects(insertedRes);
+    saveDb();
+    res.status(201).json({
+      message: 'Vídeo criado com sucesso',
+      data: insertedRows[0] ? enrichVideoRecord(insertedRows[0]) : null,
+    });
+  } catch (err) {
+    console.error('Error creating video:', err);
+    res.status(500).json({ error: 'Erro ao criar vídeo' });
+  }
+});
+
+// PUT /api/videos/:id — admin
+router.put('/videos/:id', authMiddleware, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID de vídeo inválido.' });
+  }
+
+  const d = req.body || {};
+  const titlePt = String(d.title_pt || '').trim();
+  if (!titlePt || titlePt.length > 160) {
+    return res.status(400).json({ error: 'Título (PT) é obrigatório (máx. 160 caracteres).' });
+  }
+
+  const parsedUrl = validateAndParseVideoUrl(d.video_url);
+  if (!parsedUrl.ok) {
+    return res.status(400).json({ error: parsedUrl.error });
+  }
+
+  const sortOrder = parseInt(d.sort_order, 10) || 0;
+  const isActiveBool = !(d.is_active === false || d.is_active === '0' || d.is_active === 0);
+
+  if (isSupabaseConfigured) {
+    try {
+      const { error } = await supabase
+        .from('demo_videos')
+        .update({
+          title_pt: titlePt,
+          title_en: String(d.title_en || '').trim(),
+          title_es: String(d.title_es || '').trim(),
+          description_pt: String(d.description_pt || '').trim(),
+          description_en: String(d.description_en || '').trim(),
+          description_es: String(d.description_es || '').trim(),
+          placeholder_title_pt: String(d.placeholder_title_pt || '').trim(),
+          placeholder_title_en: String(d.placeholder_title_en || '').trim(),
+          placeholder_title_es: String(d.placeholder_title_es || '').trim(),
+          video_url: parsedUrl.normalizedUrl,
+          sort_order: sortOrder,
+          is_active: isActiveBool,
+        })
+        .eq('id', id);
+
+      if (!error) return res.json({ message: 'Vídeo atualizado com sucesso' });
+    } catch (err) {
+      console.warn('Supabase update video failed, falling back to SQLite:', err.message);
+    }
+  }
+
+  try {
+    const db = await getDb();
+    db.run(
+      `UPDATE demo_videos SET
+        title_pt = ?, title_en = ?, title_es = ?,
+        description_pt = ?, description_en = ?, description_es = ?,
+        placeholder_title_pt = ?, placeholder_title_en = ?, placeholder_title_es = ?,
+        video_url = ?, sort_order = ?, is_active = ?,
+        updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?`,
+      [
+        titlePt,
+        String(d.title_en || '').trim(),
+        String(d.title_es || '').trim(),
+        String(d.description_pt || '').trim(),
+        String(d.description_en || '').trim(),
+        String(d.description_es || '').trim(),
+        String(d.placeholder_title_pt || '').trim(),
+        String(d.placeholder_title_en || '').trim(),
+        String(d.placeholder_title_es || '').trim(),
+        parsedUrl.normalizedUrl,
+        sortOrder,
+        isActiveBool ? 1 : 0,
+        id,
+      ]
+    );
+    saveDb();
+    res.json({ message: 'Vídeo atualizado com sucesso' });
+  } catch (err) {
+    console.error('Error updating video:', err);
+    res.status(500).json({ error: 'Erro ao atualizar vídeo' });
+  }
+});
+
+// DELETE /api/videos/:id — admin
+router.delete('/videos/:id', authMiddleware, async (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: 'ID de vídeo inválido.' });
+  }
+
+  if (isSupabaseConfigured) {
+    try {
+      const { error } = await supabase.from('demo_videos').delete().eq('id', id);
+      if (!error) return res.json({ message: 'Vídeo removido com sucesso' });
+    } catch (err) {
+      console.warn('Supabase delete video failed, falling back to SQLite:', err.message);
+    }
+  }
+
+  try {
+    const db = await getDb();
+    db.run('DELETE FROM demo_videos WHERE id = ?', [id]);
+    saveDb();
+    res.json({ message: 'Vídeo removido com sucesso' });
+  } catch (err) {
+    console.error('Error deleting video:', err);
+    res.status(500).json({ error: 'Erro ao remover vídeo' });
   }
 });
 
