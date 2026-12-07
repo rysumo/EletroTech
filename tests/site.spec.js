@@ -12,6 +12,57 @@ test.describe('Eletrotech - Testes do Site Público', () => {
     const logo = page.locator('#navbar-logo');
     await expect(logo).toBeVisible();
     await expect(logo).toContainText('ELETROTECH');
+    const logoImg = logo.locator('img');
+    await expect(logoImg).toBeVisible();
+    await expect(logoImg).toHaveAttribute('src', '/assets/images/logo-eletrotech-dark.svg');
+    const loaded = await logoImg.evaluate((el) => el.complete && el.naturalWidth > 0);
+    expect(loaded).toBe(true);
+  });
+
+  test('deve renderizar a logo oficial da Eletrotech em todas as páginas sem imagens quebradas', async ({ page, request }) => {
+    for (const asset of [
+      '/assets/images/logo-eletrotech.svg',
+      '/assets/images/logo-eletrotech-dark.svg',
+      '/assets/images/logo.png',
+    ]) {
+      const res = await request.get(`${BASE_URL}${asset}`);
+      expect(res.status()).toBe(200);
+    }
+
+    // Home: navbar e footer
+    await page.goto(`${BASE_URL}/`);
+    const navImg = page.locator('#navbar-logo img');
+    const footerImg = page.locator('.footer-logo img');
+    await expect(navImg).toBeVisible();
+    await footerImg.scrollIntoViewIfNeeded();
+    await expect(footerImg).toBeVisible();
+    expect(await navImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+    expect(await footerImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+
+    // Admin: tela de login e sidebar pós-login
+    await page.goto(`${BASE_URL}/admin`);
+    const loginImg = page.locator('.admin-login-logo');
+    await expect(loginImg).toBeVisible();
+    await expect(loginImg).toHaveAttribute('src', '/assets/images/logo-eletrotech.svg');
+    expect(await loginImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+
+    await page.fill('#login-username', 'admin');
+    await page.fill('#login-password', 'admin123');
+    await page.click('#login-btn');
+    await expect(page.locator('#admin-dashboard')).toBeVisible({ timeout: 5000 });
+    const sidebarImg = page.locator('.admin-sidebar-logo');
+    await expect(sidebarImg).toBeVisible();
+    await expect(sidebarImg).toHaveAttribute('src', '/assets/images/logo-eletrotech-dark.svg');
+    expect(await sidebarImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+
+    // Páginas institucionais e 404
+    for (const route of ['/about', '/contact', '/docs', '/privacy', '/pagina-inexistente']) {
+      await page.goto(`${BASE_URL}${route}`);
+      const brandImg = page.locator('.brand-logo img');
+      await expect(brandImg).toBeVisible();
+      await expect(brandImg).toHaveAttribute('src', '/assets/images/logo-eletrotech-dark.svg');
+      expect(await brandImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+    }
   });
 
   test('deve alternar os idiomas da página corretamente', async ({ page }) => {
