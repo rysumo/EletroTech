@@ -37,7 +37,7 @@ test.describe('Eletrotech - Testes do Site Público', () => {
     await footerImg.scrollIntoViewIfNeeded();
     await expect(footerImg).toBeVisible();
     expect(await navImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
-    expect(await footerImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
+    await expect.poll(async () => footerImg.evaluate((el) => el.complete && el.naturalWidth > 0)).toBe(true);
 
     // Admin: tela de login e sidebar pós-login
     await page.goto(`${BASE_URL}/admin`);
@@ -251,7 +251,7 @@ test.describe('Eletrotech - Painel Administrativo (Enterprise Architecture)', ()
     await expect(page.locator('#admin-user-name')).toContainText('admin');
   });
 
-  test('deve navegar entre todas as seções do painel administrativo (Produtos, Categorias, FAQ, Serviços, Estatísticas, Configurações)', async ({ page }) => {
+  test('deve navegar entre todas as seções do painel administrativo (Produtos, Categorias, FAQ, Serviços, Vídeos, Configurações)', async ({ page }) => {
     await page.goto(`${BASE_URL}/admin`);
     await page.fill('#login-username', 'admin');
     await page.fill('#login-password', 'admin123');
@@ -278,11 +278,11 @@ test.describe('Eletrotech - Painel Administrativo (Enterprise Architecture)', ()
     await expect(page.locator('#section-services')).toBeVisible();
     await expect(page.locator('#services-table')).toBeVisible();
 
-    // 5. Estatísticas
-    await page.click('.sidebar-link[data-section="stats"]');
-    await expect(page.locator('#section-stats')).toBeVisible();
-    await expect(page.locator('#stats-table')).toBeVisible();
-    await expect(page.locator('#btn-add-stat')).toBeVisible();
+    // 5. Vídeos
+    await page.click('.sidebar-link[data-section="videos"]');
+    await expect(page.locator('#section-videos')).toBeVisible();
+    await expect(page.locator('#videos-table')).toBeVisible();
+    await expect(page.locator('#btn-add-video')).toBeVisible();
 
     // 6. Configurações
     await page.click('.sidebar-link[data-section="settings"]');
@@ -293,7 +293,7 @@ test.describe('Eletrotech - Painel Administrativo (Enterprise Architecture)', ()
     await expect(page.locator('#change-password-form')).toBeVisible();
   });
 
-  test('deve abrir e fechar modais de cadastro de categorias e estatísticas', async ({ page }) => {
+  test('deve abrir e fechar modais de cadastro de categorias e vídeos', async ({ page }) => {
     await page.goto(`${BASE_URL}/admin`);
     await page.fill('#login-username', 'admin');
     await page.fill('#login-password', 'admin123');
@@ -307,15 +307,71 @@ test.describe('Eletrotech - Painel Administrativo (Enterprise Architecture)', ()
     await page.click('#category-form-close');
     await expect(page.locator('#category-form-modal')).not.toHaveClass(/active/);
 
-    // Testa modal de estatística
-    await page.click('.sidebar-link[data-section="stats"]');
-    await page.click('#btn-add-stat');
-    await expect(page.locator('#stat-form-modal')).toHaveClass(/active/);
-    await page.click('#stat-form-cancel');
-    await expect(page.locator('#stat-form-modal')).not.toHaveClass(/active/);
+    // Testa modal de vídeo
+    await page.click('.sidebar-link[data-section="videos"]');
+    await page.click('#btn-add-video');
+    await expect(page.locator('#video-form-modal')).toHaveClass(/active/);
+    await page.click('#video-form-cancel');
+    await expect(page.locator('#video-form-modal')).not.toHaveClass(/active/);
   });
 
-  test('deve responder endpoints públicos de settings e stats via API', async ({ request }) => {
+  test('deve gerenciar vídeos no painel admin, rejeitar URL insegura e refletir no site público', async ({ page }) => {
+    await page.goto(`${BASE_URL}/admin`);
+    await page.fill('#login-username', 'admin');
+    await page.fill('#login-password', 'admin123');
+    await page.click('#login-btn');
+    await expect(page.locator('#admin-dashboard')).toBeVisible({ timeout: 5000 });
+
+    await page.click('.sidebar-link[data-section="videos"]');
+    await expect(page.locator('#videos-tbody tr')).toHaveCount(2);
+
+    // 1. Rejeita URL insegura (javascript:) mantendo modal aberto e exibindo erro
+    await page.click('#btn-add-video');
+    await page.fill('#video-title-pt', 'Teste XSS');
+    await page.fill('#video-url', 'javascript:alert(1)');
+    await page.click('#video-form button[type="submit"]');
+    await expect(page.locator('#video-form-modal')).toHaveClass(/active/);
+    await expect(page.locator('#video-form-error')).not.toHaveText('');
+
+    // 2. Cria vídeo válido do YouTube
+    await page.fill('#video-url', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    await page.fill('#video-title-pt', 'Vídeo Teste Automação');
+    await page.fill('#video-desc-pt', 'Teste E2E');
+    await page.fill('#video-sort', '3');
+    await page.click('#video-form button[type="submit"]');
+    await expect(page.locator('#video-form-modal')).not.toHaveClass(/active/);
+
+    const createdRow = page.locator('#videos-tbody tr', { hasText: 'Vídeo Teste Automação' });
+    await expect(createdRow).toBeVisible();
+    await expect(createdRow).toContainText('YouTube');
+
+    // 3. Verifica renderização na seção pública #demo
+    await page.goto(`${BASE_URL}/`);
+    const demoGrid = page.locator('#demo-grid');
+    await expect(demoGrid).toContainText('Vídeo Teste Automação');
+    await expect(demoGrid.locator('iframe[src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"]')).toBeVisible();
+
+    // 4. Edita o vídeo criado limpando URL para voltar ao placeholder "Em breve"
+    await page.goto(`${BASE_URL}/admin#videos`);
+    await expect(page.locator('#videos-tbody tr', { hasText: 'Vídeo Teste Automação' })).toBeVisible();
+    await page.locator('#videos-tbody tr', { hasText: 'Vídeo Teste Automação' }).locator('.btn-edit').click();
+    await expect(page.locator('#video-form-modal')).toHaveClass(/active/);
+    await page.fill('#video-url', '');
+    await page.fill('#video-title-pt', 'Vídeo Teste Editado');
+    await page.click('#video-form button[type="submit"]');
+    await expect(page.locator('#video-form-modal')).not.toHaveClass(/active/);
+
+    const editedRow = page.locator('#videos-tbody tr', { hasText: 'Vídeo Teste Editado' });
+    await expect(editedRow).toBeVisible();
+    await expect(editedRow).toContainText('Em breve');
+
+    // 5. Exclui o vídeo de teste restaurando estado limpo (2 vídeos padrão)
+    page.once('dialog', dialog => dialog.accept());
+    await editedRow.locator('.btn-delete').click();
+    await expect(page.locator('#videos-tbody tr')).toHaveCount(2);
+  });
+
+  test('deve responder endpoints públicos de settings, stats e videos via API', async ({ request }) => {
     const settingsRes = await request.get(`${BASE_URL}/api/settings`);
     expect(settingsRes.status()).toBe(200);
     const settings = await settingsRes.json();
@@ -325,6 +381,14 @@ test.describe('Eletrotech - Painel Administrativo (Enterprise Architecture)', ()
     expect(statsRes.status()).toBe(200);
     const stats = await statsRes.json();
     expect(Array.isArray(stats)).toBe(true);
+
+    const videosRes = await request.get(`${BASE_URL}/api/videos`);
+    expect(videosRes.status()).toBe(200);
+    const videos = await videosRes.json();
+    expect(Array.isArray(videos)).toBe(true);
+    expect(videos.length).toBeGreaterThanOrEqual(2);
+    expect(videos[0].title_pt).toBeDefined();
+    expect(videos[0].media_type).toBeDefined();
   });
 
   test('Prontidão para Agentes de IA: Markdown, MCP, llms.txt, JSON-LD e Trust Pages', async ({ request }) => {
